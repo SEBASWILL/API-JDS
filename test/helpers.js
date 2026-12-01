@@ -65,10 +65,10 @@ export async function openTestDb(prefix = 'gastos-') {
   return { db, close };
 }
 
-export async function startServer(extraEnv = {}) {
+export async function startServer(extraEnv = {}, appOpts = {}) {
   const env = { PEPPER: 'a'.repeat(64), SCRYPT_N: '1024', AUTH_RATE_MAX: '1000', EMAIL_RESEND_COOLDOWN_SEC: '0', ...extraEnv };
   const { db, close } = await openTestDb();
-  const app = createApp(db, loadConfig(env), { mailer });
+  const app = createApp(db, loadConfig(env), { mailer, ...appOpts });
   const server = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -83,5 +83,5 @@ export async function startServer(extraEnv = {}) {
   };
   const register = (email, password) => registerWithMfa(api, email, password);
   const stop = async () => { server.closeAllConnections?.(); server.close(); await close(); };
-  return { api, register, db, stop };
+  return { api, register, db, stop, base };
 }

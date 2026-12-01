@@ -44,6 +44,8 @@ npm start       # producción
 | `GMAIL_APP_PASSWORD` | en producción | — | Contraseña de aplicación de esa cuenta (16 letras; los espacios se ignoran). |
 | `MAIL_FROM` | no | `<MFA_ISSUER> <GMAIL_USER>` | Remitente que ve el usuario. Con Gmail debe ser la misma cuenta o un alias verificado. |
 | `EMAIL_RESEND_COOLDOWN_SEC` | no | `60` | Segundos mínimos entre dos reenvíos del código al mismo correo. |
+| `RECAPTCHA_SECRET` | no | — | Clave **secreta** de reCAPTCHA v2. Si está, `register`, `login` y `recover` exigen el reCAPTCHA a las peticiones de navegador (ver abajo). Vacía = no se exige. |
+| `RECAPTCHA_HOSTNAMES` | no | — | Dominios separados por coma desde los que se acepta el reCAPTCHA, ej. `cashly.lat,www.cashly.lat`. Vacío = cualquiera. |
 | `SCRYPT_N` | no | `32768` | Costo de scrypt al derivar la contraseña. No lo bajes en producción. |
 
 **PEPPER**: guárdalo fuera de la base de datos (variable de entorno del servidor o gestor de secretos).
@@ -54,6 +56,8 @@ y crea una contraseña de aplicación en <https://myaccount.google.com/apppasswo
 `GMAIL_USER` y la contraseña generada en `GMAIL_APP_PASSWORD`. Si faltan las dos variables (desarrollo),
 la API no envía nada y **escribe el código en la consola** del servidor. Gmail gratuito permite unos
 500 envíos al día; para más volumen conviene un servicio transaccional (SES, Resend, etc.).
+
+**reCAPTCHA v2**: crea las llaves en <https://www.google.com/recaptcha/admin> (tipo "Casilla No soy un robot", con tus dominios). La clave **del sitio** va en la web y la **secreta** en `RECAPTCHA_SECRET`. La web envía el token en el encabezado `X-Recaptcha-Token`. Solo se exige cuando la petición trae el encabezado `Origin` (navegadores); la app móvil no lo envía y no lo necesita. Ojo: un script que omita `Origin` también se lo salta; para eso sigue el límite de `AUTH_RATE_MAX`.
 
 Al arrancar, la API crea las tablas que falten y migra una base anterior sin perder datos. Las cuentas
 que ya existían antes de la verificación de correo quedan marcadas como verificadas.
@@ -354,6 +358,8 @@ Todas las respuestas de error son JSON con la forma `ApiError`, incluido el `429
 | `404` | Ruta inexistente | `{ "error": "Ruta no encontrada" }` |
 | `409` | Conflicto (correo ya registrado, meta duplicada, paso de MFA equivocado) | `{ "error": "..." }` |
 | `413` | Cuerpo mayor a 20 KB | `{ "error": "Cuerpo demasiado grande" }` |
+| `400` | Falta el reCAPTCHA o no es válido (solo navegador, con `RECAPTCHA_SECRET`) en `register`, `login`, `recover` | `{ "error": "Marca la casilla \"No soy un robot\"", "recaptchaRequired": true }` |
+| `503` | Google no respondió al verificar el reCAPTCHA | `{ "error": "No se pudo verificar el reCAPTCHA: inténtalo de nuevo" }` |
 | `429` | Demasiados intentos en `/v1/auth/*`, o reenvío del código antes de la espera | `{ "error": "Demasiados intentos: espera unos minutos y vuelve a intentarlo", "retryAfterSec": 540 }`. También vienen los encabezados `RateLimit-*`. |
 | `502` | Gmail no aceptó el correo en `/v1/auth/resend-code` | `{ "error": "No se pudo enviar el correo: inténtalo más tarde" }` |
 | `500` | Un dato cifrado fue alterado o movido | `{ "error": "Integridad de datos comprometida" }` |

@@ -9,6 +9,7 @@ import {
   issueSession, issueCredential, authenticateToken, revokeCredential, revokeAllSessions, failMfaAttempt,
 } from '../keys.js';
 import { newEmailCode, hashEmailCode, sameHash } from '../emailCode.js';
+import { requireRecaptcha } from '../recaptcha.js';
 import { newTotpSecret, sealTotp, openTotp, verifyTotp, otpauthUrl, base32Encode } from '../totp.js';
 
 const password = z.string().min(10, 'mínimo 10 caracteres').max(200);
@@ -17,7 +18,7 @@ const sixDigits = z.string().max(20).transform((s) => s.replace(/\s/g, ''))
   .pipe(z.string().regex(/^\d{6}$/, 'el código debe tener 6 dígitos'));
 const mfaBody = z.object({ mfaToken: z.string().max(200), code: sixDigits }).strict();
 
-export function authRouter(db, config, mailer) {
+export function authRouter(db, config, mailer, verifyRecaptcha) {
   const r = Router();
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -31,6 +32,8 @@ export function authRouter(db, config, mailer) {
     },
   });
   r.use(limiter);
+  // reCAPTCHA en las rutas que reciben contraseña (solo navegadores y solo si hay RECAPTCHA_SECRET).
+  const captcha = requireRecaptcha(config, verifyRecaptcha);
 
   const findUser = (e) => db.get('SELECT * FROM users WHERE email_lookup = $1', [emailLookup(e, config.pepper)]);
   const issueMfaToken = (userId, dek) => issueCredential(db, { userId, dek, kind: 'mfa', ttlSec: config.mfaTtlSec });
@@ -91,7 +94,7 @@ export function authRouter(db, config, mailer) {
   });
 
   // El registro no entrega sesión ni QR: primero se verifica el correo, luego el login muestra el QR.
-  r.post('/register', ah(async (req, res) => {
+  r.post('/register', captcha, ah(async (req, res) => {
     const body = z.object({ email, password }).strict().parse(req.body);
     if (await findUser(body.email)) return res.status(409).json({ error: 'Ese correo ya está registrado' });
 
@@ -157,7 +160,7 @@ export function authRouter(db, config, mailer) {
   r.post('/mfa/setup/confirm', finishMfa(true));
 
   // Primer paso del login: la contraseña correcta solo da un mfaToken, no la sesión.
-  r.post('/login', ah(async (req, res) => {
+  r.post('/login', captcha, ah(async (req, res) => {
     const body = z.object({ email, password: z.string().max(200) }).strict().parse(req.body);
     const user = await findUser(body.email);
     if (!user) {
@@ -205,7 +208,7 @@ export function authRouter(db, config, mailer) {
 
   // Olvidó la contraseña o perdió el celular: con la llave de recuperación se cambia la contraseña
   // y se vuelve a configurar el Authenticator (QR nuevo; el anterior deja de servir).
-  r.post('/recover', ah(async (req, res) => {
+  r.post('/recover', captcha, ah(async (req, res) => {
     const body = z.object({ email, recoveryKey: z.string().max(100), newPassword: password }).strict().parse(req.body);
     const user = await findUser(body.email);
     const dek = user && unlockWithRecovery(user, body.recoveryKey);

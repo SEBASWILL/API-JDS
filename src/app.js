@@ -10,7 +10,7 @@ import { goalsRouter } from './routes/goals.js';
 import { errorHandler } from './middleware.js';
 import { createMailer } from './mailer.js';
 
-export function createApp(db, config, { mailer = createMailer(config) } = {}) {
+export function createApp(db, config, { mailer = createMailer(config), verifyRecaptcha } = {}) {
   const app = express();
   if (config.trustProxy) app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -18,12 +18,12 @@ export function createApp(db, config, { mailer = createMailer(config) } = {}) {
   //app.use(cors({ origin: config.corsOrigins, allowedHeaders: ['Content-Type', 'Authorization'] }));
   app.use(cors({
     origin: config.corsOrigins.includes('*') ? true : config.corsOrigins,
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Recaptcha-Token'],
   }));
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/health', (_req, res) => res.json({ ok: true }));
-  app.use('/v1/auth', authRouter(db, config, mailer));
+  app.use('/v1/auth', authRouter(db, config, mailer, verifyRecaptcha));
   app.use('/v1/ingest-tokens', tokensRouter(db));
   app.use('/v1/ingest', ingestRouter(db));
   app.use('/v1/transactions', transactionsRouter(db));

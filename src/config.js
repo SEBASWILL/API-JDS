@@ -25,6 +25,9 @@ export function loadConfig(env = process.env) {
     gmailUser: env.GMAIL_USER || '',
     gmailAppPassword: (env.GMAIL_APP_PASSWORD || '').replace(/\s/g, ''), // Google la muestra con espacios
     mailFrom: env.MAIL_FROM || '',
+    recaptchaSecret: env.RECAPTCHA_SECRET || '', // vacío = no se exige reCAPTCHA
+    // Dominios desde los que se acepta el reCAPTCHA (ej. "cashly.lat"); vacío = cualquiera.
+    recaptchaHostnames: (env.RECAPTCHA_HOSTNAMES || '').split(',').map((s) => s.trim()).filter(Boolean),
     trustProxy: env.TRUST_PROXY === '1',
     corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
   };

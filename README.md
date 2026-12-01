@@ -35,7 +35,7 @@ npm start       # producción
 | `PEPPER` | **sí** | — | 64 caracteres hex. Genera uno con `npm run gen-pepper` u `openssl rand -hex 32`. |
 | `PORT` | no | `3000` | Puerto HTTP. |
 | `DATABASE_URL` | **sí** | — | Cadena de conexión de Supabase (Connect → *Session pooler*). Las tablas se crean solas al arrancar. Para desarrollo sin red: `pglite:./data/pg` (requiere las devDependencies). |
-| `CORS_ORIGINS` | no | vacío | Orígenes permitidos separados por coma, o `*` para todos. |
+| `CORS_ORIGINS` | no | vacío | Webs que pueden usar la API desde el navegador, separadas por coma, ej. `https://cashly.lat,https://www.cashly.lat`. Cualquier otra web recibe `403 { "error": "Origen no permitido" }`. Vacío = ninguna web; `*` = todas. La app móvil y el Atajo (no envían `Origin`) nunca se bloquean. |
 | `TRUST_PROXY` | no | — | `1` si la API está detrás de un proxy (nginx, Render, etc.) para que el límite de intentos use la IP real. |
 | `AUTH_RATE_MAX` | no | `20` | Peticiones por IP cada 15 min a **todas** las rutas `/v1/auth/*`. |
 | `DEFAULT_TZ` | no | `America/Bogota` | Zona horaria de reportes y metas cuando el cliente no envía `?tz=`. |

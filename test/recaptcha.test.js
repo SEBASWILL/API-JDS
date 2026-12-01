@@ -13,7 +13,7 @@ async function fakeVerify(secret, token) {
 
 let s;
 before(async () => {
-  s = await startServer({ RECAPTCHA_SECRET: 'secreto-prueba', RECAPTCHA_HOSTNAMES: 'cashly.lat' }, { verifyRecaptcha: fakeVerify });
+  s = await startServer({ RECAPTCHA_SECRET: 'secreto-prueba', RECAPTCHA_HOSTNAMES: 'cashly.lat', CORS_ORIGINS: 'https://cashly.lat' }, { verifyRecaptcha: fakeVerify });
 });
 after(() => s.stop());
 

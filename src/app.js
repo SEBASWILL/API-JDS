@@ -15,9 +15,16 @@ export function createApp(db, config, { mailer = createMailer(config), verifyRec
   if (config.trustProxy) app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(helmet());
-  //app.use(cors({ origin: config.corsOrigins, allowedHeaders: ['Content-Type', 'Authorization'] }));
+  // Solo las webs de CORS_ORIGINS pueden usar la API desde un navegador; cualquier otra recibe 403.
+  // La app móvil, el Atajo de iOS y los servidores no envían "Origin", así que no se ven afectados.
+  const allowAnyOrigin = config.corsOrigins.includes('*');
+  app.use((req, res, next) => {
+    const origin = req.get('origin');
+    if (!origin || allowAnyOrigin || config.corsOrigins.includes(origin)) return next();
+    res.status(403).json({ error: 'Origen no permitido' });
+  });
   app.use(cors({
-    origin: config.corsOrigins.includes('*') ? true : config.corsOrigins,
+    origin: allowAnyOrigin ? true : config.corsOrigins,
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Recaptcha-Token'],
   }));
   app.use(express.json({ limit: '20kb' }));

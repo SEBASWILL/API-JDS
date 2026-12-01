@@ -1,4 +1,4 @@
 node_modules
 .env
 data
-mi-api.zip
+*.zip

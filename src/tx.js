@@ -25,6 +25,12 @@ const shape = {
   status: z.enum(STATUSES).default('approved'),
   category: z.string().trim().max(60).nullish(),
   source: z.enum(['manual', 'web', 'android', 'ios-app']).default('manual'),
+  // Dónde se hizo el gasto (lo toma el iPhone al pagar). Se guarda cifrado como el resto.
+  location: z.object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    accuracy: z.number().min(0).max(100000).optional(),
+  }).strict().nullish(),
 };
 
 export const createSchema = z.object(shape).strict();

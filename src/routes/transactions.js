@@ -43,6 +43,7 @@ export function transactionsRouter(db) {
       card: b.type === 'cash' ? null : b.card ?? null,
       description: b.description ?? null,
       category: b.category ?? null,
+      location: b.location ?? null,
       occurred_at: b.occurred_at ? new Date(b.occurred_at).toISOString() : now,
       created_at: now, updated_at: now,
     };

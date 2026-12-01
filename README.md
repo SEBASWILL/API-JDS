@@ -305,8 +305,15 @@ interface Transaction {
   status: Status;
   category: string | null;
   source: 'manual' | 'web' | 'android' | 'ios-app' | 'ios-shortcut';
+  location?: Location | null;                       // dónde se pagó; no viene en gastos creados antes de esta función
   created_at: ISODateTime;
   updated_at: ISODateTime;
+}
+
+interface Location {
+  lat: number;                                      // -90 a 90
+  lng: number;                                      // -180 a 180
+  accuracy?: number;                                // metros, 0 a 100000
 }
 
 // ---------- Metas ----------
@@ -609,7 +616,8 @@ Errores: `400` validación · `401` el token no es de ingesta (un `accessToken` 
   description?: string | null;            // máx. 1000
   status?: Status;                        // por defecto 'approved'
   category?: string | null;               // máx. 60
-  source?: 'manual' | 'web' | 'android' | 'ios-app' }  // por defecto 'manual'
+  source?: 'manual' | 'web' | 'android' | 'ios-app';  // por defecto 'manual'
+  location?: Location | null }            // { lat, lng, accuracy? }; se guarda cifrada. Campos de más o fuera de rango → 400
 ```
 **201** `Transaction`
 ```json
